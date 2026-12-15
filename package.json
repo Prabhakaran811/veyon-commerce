@@ -1,0 +1,30 @@
+{
+  "name": "veyon-commerce",
+  "private": true,
+  "packageManager": "npm@11.8.0",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
+  "scripts": {
+    "setup": "npm ci",
+    "dev": "concurrently --kill-others --names client,server \"npm run dev:client\" \"npm run dev:server\"",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test -w server",
+    "build": "npm run build --workspaces"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}

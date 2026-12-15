@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: #fff;
+  --foreground: #132338;
+  --navy: #0b1b31;
+  --primary: #075c66;
+  --primary-foreground: #fff;
+  --muted: #edf2f5;
+  --muted-foreground: #4b5d70;
+  --card: #fff;
+  --card-foreground: #132338;
+  --popover: #fff;
+  --popover-foreground: #132338;
+  --secondary: #edf2f5;
+  --secondary-foreground: #132338;
+  --accent: #d8efeb;
+  --accent-foreground: #133c3e;
+  --destructive: #b42318;
+  --border: #d8e1e9;
+  --input: #d8e1e9;
+  --ring: #08707c;
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: var(--navy);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+}
+
+@layer base {
+  body { font-family: system-ui, sans-serif; }
+  a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+}
+
+@font-face {
+  font-family: "Google Sans";
+  src: url("/google-sans-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+.google-button {
+  font-family: "Google Sans", system-ui, sans-serif;
+}
+
+.google-mark {
+  background: center / contain no-repeat url("/google-g.png");
+}
