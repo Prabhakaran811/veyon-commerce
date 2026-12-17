@@ -34,6 +34,10 @@ Create a specification template for a subcategory, then select it in a product t
 
 ## Prices, visibility, and search
 
+The storefront header includes product search, account and shopping actions, and links to products, categories and brands. The Categories menu lists published categories and closes on selection, outside click, or Escape.
+
+The storefront catalog uses a filter sidebar on desktop and a filter dialog on narrow screens. Active filter chips can be removed individually. Search field, sorting, grid or list layout, and filters are stored in the URL, so a catalog selection can be shared or reopened.
+
 Decimal arithmetic supplies the effective amount, savings, integer discount and GST. Listed, filtered and sorted prices include GST. An offer starts at its start timestamp and ends at its end timestamp. Only active published products in active brands, subcategories and categories are public. RFQ-only results provide the label and omit pricing. A product qualifies as stocked when its available quantity can meet MOQ. Search uses PostgreSQL, with exact SKU and MPN matches prioritized. Public list APIs use a bounded page size. Storefront product queries refresh periodically while visible and the API sends fresh offer calculations.
 
 ## Supabase Storage

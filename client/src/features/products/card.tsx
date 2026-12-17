@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Package, ArrowRight } from "lucide-react";
+import { Package, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { assetUrl, rupees, stockLabels, type Product } from "./model";
 import { ProductShopping } from "@/features/shopping/actions";
@@ -39,27 +39,34 @@ export function Availability({ status }: { status: Product["availability"] }) {
 
 export function ProductCard({ product, list = false }: { product: Product; list?: boolean }) {
   const image = product.images[0];
-  return <article className={cn("flex h-full gap-4 rounded-xl border border-border bg-background p-4", list ? "flex-col sm:flex-row" : "flex-col")}>
-    <Link href={"/products/" + product.slug} tabIndex={-1} aria-hidden="true" prefetch={false} className={list ? "sm:w-40 sm:shrink-0" : ""}>
-      <ProductImage url={image?.url} alt="" className="aspect-[4/3] w-full" />
-    </Link>
-    <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-      {(product.newArrival || product.featured || product.bestSeller) && <span className="rounded bg-accent px-2 py-1 text-xs font-semibold text-accent-foreground">
-        {product.newArrival ? "New Arrival" : product.featured ? "Featured" : "Best Seller"}
-      </span>}
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{product.brand?.name}</p>
-      <h3 className="font-semibold"><Link href={"/products/" + product.slug} prefetch={false} className="hover:text-primary">{product.name}</Link></h3>
-      {product.mpn && <p className="break-all font-mono text-xs text-muted-foreground">MPN {product.mpn}</p>}
+  const href = "/products/" + product.slug;
+  const thumbnail = <Link href={href} tabIndex={-1} aria-hidden="true" prefetch={false}
+    className={cn("grid size-16 shrink-0 place-items-center rounded-lg border border-border/70 bg-white", list && "sm:size-24")}>
+    <ProductImage url={image?.url} alt="" className="relative size-full bg-white [&>img]:absolute [&>img]:inset-0 [&>img]:p-1" />
+  </Link>;
+  return <article className={cn("group flex h-full overflow-hidden rounded-xl border border-border bg-background shadow-sm transition hover:border-primary/40 hover:shadow-md focus-within:border-primary/50", list ? "flex-col sm:flex-row" : "flex-col")}>
+    {list && <div className="hidden shrink-0 items-center border-r border-border bg-white p-4 sm:flex">{thumbnail}</div>}
+    <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-3 sm:p-4">
+      <div className="flex w-full flex-wrap items-center justify-between gap-1">
+        {product.brand && <p className="text-xs font-bold uppercase tracking-wide text-primary">{product.brand.name}</p>}
+        <Availability status={product.availability} />
+      </div>
+      <div className="flex items-start gap-2.5">
+        <div className={list ? "sm:hidden" : undefined}>{thumbnail}</div>
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-bold leading-snug"><Link href={href} prefetch={false} className="hover:text-primary hover:underline">{product.name}</Link></h3>
+          {product.mpn && <p className="break-words font-mono text-xs text-muted-foreground">MPN {product.mpn}</p>}
+        </div>
+      </div>
       {product.specifications.length > 0 && <ul className="line-clamp-3 text-xs text-muted-foreground">
         {product.specifications.slice(0, 3).map(item => <li key={item.id}>{item.name} · {item.value} {item.unit}</li>)}
       </ul>}
-      <Availability status={product.availability} />
-      {product.dispatch && <p className="text-xs text-muted-foreground">{product.dispatch}</p>}
-      <div className="mt-auto space-y-2 pt-1"><ProductPrice product={product} />
-        <ProductShopping product={product} />
-        <Link href={"/products/" + product.slug} prefetch={false} className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
-          View Details <ArrowRight size={15} aria-hidden="true" />
-        </Link>
+      {product.dispatch && <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Truck size={15} className="shrink-0" aria-hidden="true" />{product.dispatch}</p>}
+      <div className="mt-auto grid gap-2 rounded-lg border border-border/70 bg-muted/40 p-2.5">
+        <div className="grid min-h-10 content-center">
+          {product.rfqOnly || product.price ? <ProductPrice product={product} /> : <p className="text-sm text-muted-foreground">Price unavailable</p>}
+        </div>
+        <ProductShopping product={product} card />
       </div>
     </div>
   </article>;

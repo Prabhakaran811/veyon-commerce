@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, Factory, Home, MapPin, Plus, Warehouse } from "lucide-react";
+import { Building2, Factory, Home, Mail, MapPin, Pencil, Phone, Plus, ReceiptText, Trash2, Truck, Warehouse } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AddressForm, BillingProfileForm, addressTypeNames } from "./forms";
@@ -48,59 +48,73 @@ export function AddressCard({ row, edit, remove, setDefault, busy }: {
   row: Address; edit: () => void; remove: () => void; setDefault: (kind: "delivery" | "billing") => void; busy: boolean;
 }) {
   const Icon = icons[row.type];
-  return <article className={panel + " flex flex-col gap-3"}>
-    <div className="flex items-start gap-3">
-      <span className="rounded-lg bg-muted p-2 text-primary"><Icon size={20} aria-hidden="true" /></span>
-      <div><h2 className="font-bold">{row.label || addressTypeNames[row.type]}</h2><p className="text-xs text-muted-foreground">{addressTypeNames[row.type]}</p></div>
+  const typeLabel = addressTypeNames[row.type];
+  return <article className="@container flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+    <header className="flex flex-wrap items-start justify-between gap-2.5 border-b border-border bg-muted/45 p-3.5 sm:px-4">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><Icon size={19} aria-hidden="true" /></span>
+        <div className="min-w-0"><h2 className="break-words font-bold">{row.label || typeLabel}</h2>
+          {row.label && row.label.trim().toLowerCase() !== typeLabel.toLowerCase() && <p className="text-xs text-muted-foreground">{typeLabel}</p>}
+        </div>
+      </div>
+      {(row.defaultDelivery || row.defaultBilling) && <div className="flex flex-wrap gap-1.5">
+        {row.defaultDelivery && <span className={"inline-flex items-center gap-1.5 " + tag}><Truck size={14} aria-hidden="true" />Default delivery</span>}
+        {row.defaultBilling && <span className={"inline-flex items-center gap-1.5 " + tag}><ReceiptText size={14} aria-hidden="true" />Default billing</span>}
+      </div>}
+    </header>
+    <div className="grid flex-1 gap-3 break-words p-3.5 sm:p-4 @min-[32rem]:grid-cols-2">
+      <div className="min-w-0 space-y-1.5">
+        <p className="font-semibold">{row.fullName}</p>{row.company && <p className="text-sm text-muted-foreground">{row.company}</p>}
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Phone size={15} className="shrink-0" aria-hidden="true" /><span className="break-all">{row.mobile}</span></p>
+      </div>
+      <div className="min-w-0 space-y-1">
+        <FormattedAddress row={row} />
+        {row.instructions && <p className="text-xs text-muted-foreground">{row.instructions}</p>}
+      </div>
     </div>
-    <div className="flex flex-wrap gap-2">
-      {row.defaultDelivery && <span className={tag}>Default delivery</span>}
-      {row.defaultBilling && <span className={tag}>Default billing</span>}
-    </div>
-    <div className="space-y-1">
-      <p className="font-semibold">{row.fullName}</p>{row.company && <p className="text-sm">{row.company}</p>}
-      <FormattedAddress row={row} /><p className="text-sm">Mobile {row.mobile}</p>
-      {row.instructions && <p className="text-xs text-muted-foreground">{row.instructions}</p>}
-    </div>
-    <div className="mt-auto flex flex-wrap gap-2 pt-2">
-      <Button variant="secondary" size="sm" disabled={busy} onClick={edit}>Edit</Button>
-      <Button variant="ghost" size="sm" disabled={busy} onClick={remove}>Remove</Button>
+    <footer className="flex flex-wrap items-center gap-2 border-t border-border px-3.5 py-2.5 sm:px-4">
+      <Button variant="secondary" size="sm" disabled={busy} onClick={edit}><Pencil size={15} aria-hidden="true" />Edit</Button>
       {!row.defaultDelivery && <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDefault("delivery")}>Set as Default Delivery</Button>}
       {!row.defaultBilling && <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDefault("billing")}>Set as Default Billing</Button>}
-    </div>
+      <Button className="ml-auto text-destructive" variant="ghost" size="sm" disabled={busy} onClick={remove}><Trash2 size={15} aria-hidden="true" />Remove</Button>
+    </footer>
   </article>;
 }
 
 export function BillingProfileCard({ row, edit, remove, setDefault, busy }: {
   row: Business; edit: () => void; remove: () => void; setDefault: () => void; busy: boolean;
 }) {
-  return <article className={panel + " flex flex-col gap-3"}>
-    <div className="flex items-start gap-3">
-      <span className="rounded-lg bg-muted p-2 text-primary"><Building2 size={20} aria-hidden="true" /></span>
-      <div className="min-w-0"><h2 className="break-words font-bold">{row.profileName}</h2><p className="text-sm text-muted-foreground">{row.companyName}</p></div>
+  return <article className="@container flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+    <header className="flex flex-wrap items-start justify-between gap-2.5 border-b border-border bg-muted/45 p-3.5 sm:px-4">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><Building2 size={19} aria-hidden="true" /></span>
+        <div className="min-w-0"><h2 className="break-words font-bold">{row.profileName}</h2><p className="break-words text-sm text-muted-foreground">{row.companyName}</p></div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {row.isDefault && <span className={tag}>Default profile</span>}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
+          <ReceiptText size={14} aria-hidden="true" />{row.gstRegistration === "REGISTERED" ? "GST registration declared" : "Unregistered business"}
+        </span>
+      </div>
+    </header>
+    <div className="grid flex-1 gap-3 break-words p-3.5 sm:p-4 @min-[32rem]:grid-cols-2">
+      <div className="min-w-0 space-y-1.5">
+        <p className="font-semibold">{row.contactName}</p>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Phone size={15} className="shrink-0" aria-hidden="true" /><span className="break-all">{row.mobile}</span></p>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Mail size={15} className="shrink-0" aria-hidden="true" /><span className="break-all">{row.billingEmail}</span></p>
+      </div>
+      <div className="min-w-0 space-y-1.5">
+        <FormattedAddress row={row.registeredAddress} />
+        {row.gstin && <div><p className="font-mono text-sm">GSTIN {row.gstin}</p>
+          <p className="text-xs text-muted-foreground">GSTIN format validated.</p></div>}
+      </div>
     </div>
-    <div className="flex flex-wrap gap-2">
-      {row.isDefault && <span className={tag}>Default profile</span>}
-      <span className={tag}>{row.gstRegistration === "REGISTERED" ? "GST registration declared" : "Unregistered business"}</span>
-    </div>
-    <div className="space-y-1">
-      {row.gstin && <><p className="font-mono text-sm">{row.gstin}</p>
-        <p className="text-xs text-muted-foreground">Format validated. Government registration verification was not performed.</p></>}
-      <FormattedAddress row={row.registeredAddress} />
-      <p className="text-sm">{row.contactName} · {row.mobile}</p>
-      <p className="break-all text-sm text-muted-foreground">{row.billingEmail}</p>
-    </div>
-    <div className="mt-auto flex flex-wrap gap-2 pt-2">
-      <Button variant="secondary" size="sm" disabled={busy} onClick={edit}>Edit</Button>
-      <Button variant="ghost" size="sm" disabled={busy} onClick={remove}>Remove</Button>
+    <footer className="flex flex-wrap items-center gap-2 border-t border-border px-3.5 py-2.5 sm:px-4">
+      <Button variant="secondary" size="sm" disabled={busy} onClick={edit}><Pencil size={15} aria-hidden="true" />Edit</Button>
       {!row.isDefault && <Button variant="ghost" size="sm" disabled={busy} onClick={setDefault}>Set as Default</Button>}
-    </div>
+      <Button className="ml-auto text-destructive" variant="ghost" size="sm" disabled={busy} onClick={remove}><Trash2 size={15} aria-hidden="true" />Remove</Button>
+    </footer>
   </article>;
-}
-
-function AddCard({ onClick, label }: { onClick: () => void; label: string }) {
-  return <button className="grid min-h-32 place-content-center justify-items-center gap-2 rounded-xl border border-dashed border-primary/50 bg-background p-5 text-sm font-bold text-primary hover:bg-accent"
-    onClick={onClick}><Plus aria-hidden="true" size={24} />{label}</button>;
 }
 
 export function AddressesPage({ owner }: { owner: string }) {
@@ -121,7 +135,13 @@ export function AddressesPage({ owner }: { owner: string }) {
     } catch (err) { toast.fail(err); }
   }
   return <div className="space-y-4">
-    {editor && <section className={panel}>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-1"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your Addresses</h1>
+        <p className="text-sm text-muted-foreground">{saved.data.length} {saved.data.length === 1 ? "saved address" : "saved addresses"}</p>
+      </div>
+      <Button disabled={busy || Boolean(editor)} onClick={() => setEditor("new")}><Plus size={18} aria-hidden="true" />Add address</Button>
+    </header>
+    {editor && <section className={panel + " shadow-sm"}>
       <h2 className="mb-4 text-xl font-bold">{editor === "new" ? "Add New Address" : "Edit Address"}</h2>
       <AddressForm key={editor === "new" ? "new" : editor.id} address={editor === "new" ? undefined : editor} close={() => setEditor(null)} busy={busy}
         save={async body => {
@@ -130,10 +150,11 @@ export function AddressesPage({ owner }: { owner: string }) {
           setEditor(null); toast.success("Address saved.");
         }} />
     </section>}
-    {!saved.data.length && !editor && <div className={panel}><h2 className="font-bold">No saved addresses</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Add a delivery address to make future purchases faster and easier.</p></div>}
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {!editor && <AddCard label="Add New Address" onClick={() => setEditor("new")} />}
+    {!saved.data.length && !editor && <div className={panel + " flex items-center gap-3"}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><MapPin size={20} aria-hidden="true" /></span>
+      <div><h2 className="font-bold">No saved addresses</h2><p className="text-sm text-muted-foreground">Add your first address for checkout.</p></div>
+    </div>}
+    <div className={"grid gap-3 " + (saved.data.length > 1 ? "sm:grid-cols-2" : "")}>
       {saved.data.map(row => <AddressCard key={row.id} row={row} busy={busy || Boolean(editor)}
         edit={() => setEditor(row)} remove={() => void remove(row)} setDefault={kind => {
           void mutation.mutateAsync({ type: "addresses", method: "PATCH", suffix: "/" + row.id + "/default-" + kind })
@@ -160,7 +181,13 @@ export function BillingPage({ owner }: { owner: string }) {
     } catch (err) { toast.fail(err); }
   }
   return <div className="space-y-4">
-    {editor && <section className={panel}>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-1"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Business Billing Profiles</h1>
+        <p className="text-sm text-muted-foreground">{profiles.data.length} {profiles.data.length === 1 ? "saved profile" : "saved profiles"}</p>
+      </div>
+      <Button disabled={busy || Boolean(editor)} onClick={() => setEditor("new")}><Plus size={18} aria-hidden="true" />Add billing profile</Button>
+    </header>
+    {editor && <section className={panel + " shadow-sm"}>
       <h2 className="mb-4 text-xl font-bold">{editor === "new" ? "Add Business Billing Profile" : "Edit Billing Profile"}</h2>
       <BillingProfileForm key={editor === "new" ? "new" : editor.id} profile={editor === "new" ? undefined : editor}
         addresses={saved.data ?? []} close={() => setEditor(null)} busy={busy} save={async body => {
@@ -170,12 +197,14 @@ export function BillingPage({ owner }: { owner: string }) {
         }} />
       {saved.isError && <p className="mt-2 text-sm">Saved addresses could not be loaded. You can enter a separate address.</p>}
     </section>}
-    {!profiles.data.length && !editor && <div className={panel}><h2 className="font-bold">No business billing profiles</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Save your company and GST details for convenient business purchases and future GST invoices.</p>
-      <Link className="mt-2 inline-block text-sm font-semibold text-primary" href="/account/addresses">Manage saved addresses</Link>
+    {!profiles.data.length && !editor && <div className={panel + " flex items-start gap-3"}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><Building2 size={20} aria-hidden="true" /></span>
+      <div><h2 className="font-bold">No business billing profiles</h2>
+        <p className="text-sm text-muted-foreground">Save your company and GST details for business checkout.</p>
+        <Link className="mt-2 inline-block text-sm font-semibold text-primary" href="/account/addresses">Manage saved addresses</Link>
+      </div>
     </div>}
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {!editor && <AddCard label="Add Business Billing Profile" onClick={() => setEditor("new")} />}
+    <div className={"grid gap-3 " + (profiles.data.length > 1 ? "sm:grid-cols-2" : "")}>
       {profiles.data.map(row => <BillingProfileCard key={row.id} row={row} busy={busy || Boolean(editor)} edit={() => setEditor(row)}
         remove={() => void remove(row)} setDefault={() => {
           void mutation.mutateAsync({ type: "business", method: "PATCH", suffix: "/" + row.id + "/default" })

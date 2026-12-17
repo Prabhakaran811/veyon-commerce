@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { Minus, Plus, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, Heart, Minus, Plus, Search, ShoppingCart, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Availability, ProductImage, ProductPrice } from "@/features/products/card";
 import { rupees, stock, stockLabels } from "@/features/products/model";
@@ -16,13 +16,13 @@ const panel = "rounded-xl border border-border bg-background p-4 sm:p-5";
 const route = (row: ShoppingItem) => "/products/" + row.product?.slug;
 const addedDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
 
-function ItemDetails({ row }: { row: ShoppingItem }) {
+function ItemDetails({ row, compact = false }: { row: ShoppingItem; compact?: boolean }) {
   const product = row.product;
   if (!product) return <div className="flex-1"><strong>Unavailable product</strong><p className="text-sm text-muted-foreground">{row.problem}</p></div>;
   const image = product.images[0];
   return <>
-    <Link href={route(row)} className="w-24 shrink-0 self-start sm:w-32" aria-label={product.name}>
-      <ProductImage url={image?.url} alt={image?.alt} className="aspect-square w-full" />
+    <Link href={route(row)} className={compact ? "size-[4.5rem] shrink-0 self-start sm:size-24" : "w-24 shrink-0 self-start sm:w-32"} aria-label={product.name}>
+      <ProductImage url={image?.url} alt={image?.alt} className={compact ? "relative size-full bg-white [&>img]:absolute [&>img]:inset-0" : "aspect-square w-full"} />
     </Link>
     <div className="min-w-0 flex-1 space-y-1">
       <p className="text-xs font-semibold uppercase text-muted-foreground">{product.brand?.name}</p>
@@ -33,7 +33,7 @@ function ItemDetails({ row }: { row: ShoppingItem }) {
       {product.dispatch && <p className="text-xs text-muted-foreground">Dispatch {product.dispatch}</p>}
       {row.list === "WISHLIST" ? <p className="text-xs text-muted-foreground">Added {addedDate.format(new Date(row.addedAt))}</p>
         : <p className="text-xs text-muted-foreground">Minimum {product.minOrder} · Steps of {row.increment}</p>}
-      {row.problem && <p className="text-sm text-destructive">{row.problem}</p>}
+      {row.problem && !(row.list === "WISHLIST" && product.rfqOnly) && <p className="text-sm text-destructive">{row.problem}</p>}
     </div>
   </>;
 }
@@ -65,42 +65,57 @@ function ItemActions({ row }: { row: ShoppingItem }) {
     void perform({ type: "transfer", productIds, from: row.list, to: list, keep }, (keep ? "Added to " : "Moved to ") + label);
   };
   return <div className="flex flex-wrap gap-2">
-    {row.list === "WISHLIST" && row.product && <Button asChild size="sm" variant="secondary"><Link href={route(row)}>View Product</Link></Button>}
-    {row.list === "WISHLIST" && <Button size="sm" disabled={busy || Boolean(row.problem)} onClick={() => to("CART", true)}>Add to Cart</Button>}
-    {row.list !== "CART" && <Button size="sm" variant="secondary" disabled={busy || Boolean(row.problem)} onClick={() => to("CART")}>Move to Cart</Button>}
-    {row.list !== "WISHLIST" && <Button size="sm" variant="secondary" disabled={busy || !row.product} onClick={() => to("WISHLIST")}>Move to Wishlist</Button>}
-    {row.list === "CART" && <Button size="sm" variant="secondary" disabled={busy} onClick={() => to("SAVED")}>Save for Later</Button>}
-    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void perform({ type: "remove", productIds, list: row.list }, "Product removed")}>Remove</Button>
+    {row.list === "WISHLIST" && row.product && <Button asChild size="sm" variant="secondary"><Link href={route(row)}>
+      {row.product.rfqOnly ? "View quote details" : "View product"}<ArrowUpRight size={14} aria-hidden="true" />
+    </Link></Button>}
+    {row.list === "WISHLIST" && !row.problem && <Button size="sm" disabled={busy} onClick={() => to("CART", true)}>
+      <ShoppingCart size={15} aria-hidden="true" />Add to Cart
+    </Button>}
+    {(row.list === "SAVED" || row.list === "WISHLIST" && !row.problem) && <Button size="sm" variant="secondary" disabled={busy || Boolean(row.problem)} onClick={() => to("CART")}>Move to Cart</Button>}
+    {row.list !== "WISHLIST" && <Button size="sm" variant={row.list === "CART" ? "ghost" : "secondary"} disabled={busy || !row.product} onClick={() => to("WISHLIST")}>{row.list === "CART" && <Heart size={15} aria-hidden="true" />}Move to Wishlist</Button>}
+    {row.list === "CART" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => to("SAVED")}><Bookmark size={15} aria-hidden="true" />Save for Later</Button>}
+    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void perform({ type: "remove", productIds, list: row.list }, "Product removed")}>{row.list === "CART" && <Trash2 size={15} aria-hidden="true" />}Remove</Button>
   </div>;
 }
 
 function ItemCard({ row, checkbox }: { row: ShoppingItem; checkbox?: ReactNode }) {
   const { perform, busy } = useShopping();
-  return <li className={panel + " space-y-4"}>
-    <div className="flex items-start gap-3">{checkbox}<ItemDetails row={row} /></div>
-    {row.list === "CART" && <div className="flex flex-wrap items-center justify-between gap-3">
-      {row.product && <Quantity key={row.quantity} row={row} />}
-      <strong>{row.subtotal !== null ? rupees(row.subtotal) : "Unavailable"}</strong>
-    </div>}
-    {row.priceChanged && <p className="text-sm text-primary">The price has changed. Your summary reflects the latest price.
+  const inCart = row.list === "CART";
+  const inWishlist = row.list === "WISHLIST";
+  return <li className={inCart ? "@container overflow-hidden rounded-xl border border-border bg-background" :
+    inWishlist ? "flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-sm transition-colors hover:border-primary/40" : panel + " space-y-4"}>
+    <div className={inCart ? "grid gap-3 p-3.5 @min-[38rem]:grid-cols-[minmax(0,1fr)_auto] @min-[38rem]:items-start" : inWishlist ? "flex-1 p-3.5 sm:p-4" : undefined}>
+      <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">{checkbox}<ItemDetails row={row} compact={inCart || inWishlist} /></div>
+      {inCart && <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-muted/45 px-3 py-2.5 @min-[38rem]:grid @min-[38rem]:justify-items-end">
+        {row.product && <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Quantity</p>
+          <Quantity key={row.quantity} row={row} />
+        </div>}
+        <div className="text-right">
+          <p className="text-xs font-medium text-muted-foreground">Line total</p>
+          <strong className="tabular-nums">{row.subtotal !== null ? rupees(row.subtotal) : "Unavailable"}</strong>
+        </div>
+      </div>}
+    </div>
+    {row.priceChanged && <p className={"text-sm text-primary" + (inCart || inWishlist ? " px-3.5 pb-2" : "")}>The price has changed. Your summary reflects the latest price.
       <button className="ml-2 underline" disabled={busy} onClick={() => void perform({ type: "acknowledge", productId: row.productId })}>Dismiss</button>
     </p>}
-    <ItemActions row={row} />
+    <div className={inCart || inWishlist ? "border-t border-border bg-muted/30 px-2 py-1.5 sm:px-3" : undefined}><ItemActions row={row} /></div>
   </li>;
 }
 
 function PriceSummary({ summary }: { summary: Summary }) {
   const amounts = [
     ["Price (" + summary.itemQuantity + " items)", rupees(summary.totalMrp)],
-    ["Regular selling subtotal", rupees(summary.regularSubtotal)],
-    ["Product discount", "−" + rupees(summary.productDiscount)],
-    ["Additional offer savings", "−" + rupees(summary.offerSavings)],
+    ...(summary.regularSubtotal !== summary.totalMrp ? [["Regular selling subtotal", rupees(summary.regularSubtotal)]] : []),
+    ...(Number(summary.productDiscount) > 0 ? [["Product discount", "−" + rupees(summary.productDiscount)]] : []),
+    ...(Number(summary.offerSavings) > 0 ? [["Additional offer savings", "−" + rupees(summary.offerSavings)]] : []),
     ["Subtotal before GST", rupees(summary.subtotal)],
     ...summary.gstBreakdown.map(({ rate, amount }) => ["GST " + Number(rate) + "%", rupees(amount)]),
     ["Delivery charges", "Calculated at checkout"],
   ];
   return <div className="space-y-3">
-    <p className="text-sm text-muted-foreground">{summary.distinctProducts} eligible products selected</p>
+    <p className="text-sm text-muted-foreground">{summary.distinctProducts} eligible {summary.distinctProducts === 1 ? "product" : "products"} selected</p>
     <dl className="space-y-2 text-sm">{amounts.map(([label, amount]) => <div key={label} className="flex justify-between gap-3">
       <dt>{label}</dt><dd className="text-right font-medium">{amount}</dd>
     </div>)}
@@ -134,9 +149,9 @@ export function CartPage() {
   const selected = cart.filter(row => row.selected).map(row => row.productId);
   const all = cart.map(row => row.productId);
   return <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-3">
       {cart.length ? <>
-        <div className={panel + " flex flex-wrap items-center gap-2"}>
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2">
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => void perform({ type: "select", productIds: all, selected: selected.length !== all.length })}>
             {selected.length === all.length ? "Deselect all" : "Select all"}
           </Button>
@@ -196,9 +211,17 @@ export function WishlistPage() {
   });
   const selected = visible.filter(row => checked.includes(row.productId));
   const eligible = selected.filter(row => !row.problem).map(row => row.productId);
-  return <div className="space-y-5">
-    <div className={panel + " flex flex-wrap gap-2"}>
-      <input className={control} aria-label="Search your wishlist" placeholder="Search wishlist" value={text} onChange={event => setText(event.target.value)} />
+  const hasFilters = Boolean(text || brand || availability || sort !== "recent");
+  function clearFilters() {
+    setText(""); setBrand(""); setAvailability(""); setSort("recent");
+  }
+  return <div className="space-y-3">
+    <div className="space-y-2 rounded-xl border border-border bg-background p-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+      <label className="flex min-w-0 flex-1 basis-56 items-center gap-2 rounded-lg border border-border bg-muted/45 px-3 focus-within:border-primary/60">
+        <Search size={17} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+        <input type="search" className="min-h-10 min-w-0 flex-1 rounded-md bg-transparent px-1 text-sm focus-visible:outline-2 focus-visible:outline-ring" aria-label="Search your wishlist" placeholder="Search name, MPN or SKU" value={text} onChange={event => setText(event.target.value)} />
+      </label>
       <select className={control} aria-label="Sort wishlist" value={sort} onChange={event => setSort(event.target.value)}>
         <option value="recent">Recently added</option><option value="low">Price: Low to High</option><option value="high">Price: High to Low</option><option value="name">Product name</option>
       </select>
@@ -209,12 +232,19 @@ export function WishlistPage() {
         <option value="">All availability</option>{stock.map(status => <option key={status} value={status}>{stockLabels[status]}</option>)}
         <option value="unavailable">No longer listed</option>
       </select>
-      <Button size="sm" variant="secondary" disabled={busy || !eligible.length} onClick={() => void perform({ type: "transfer", from: "WISHLIST", to: "CART", keep: true, productIds: eligible }, "Selected products added to cart")}>Add selected to cart</Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+        <p role="status" className="px-1 text-sm font-semibold">{visible.length} {visible.length === 1 ? "product" : "products"}{selected.length > 0 && ` · ${selected.length} selected`}</p>
+        {hasFilters && <Button size="sm" variant="ghost" onClick={clearFilters}>Clear filters</Button>}
+      </div>
+      {selected.length>0 && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-accent p-2">
+      <Button size="sm" variant="secondary" disabled={busy || !eligible.length} onClick={() => void perform({ type: "transfer", from: "WISHLIST", to: "CART", keep: true, productIds: eligible }, "Selected products added to cart")}><ShoppingCart size={15} aria-hidden="true" />Add selected to cart</Button>
       <Button size="sm" variant="ghost" disabled={busy || !selected.length} onClick={() => {
         if (window.confirm("Remove the selected products from your wishlist?")) void perform({ type: "remove", list: "WISHLIST", productIds: selected.map(row => row.productId) }, "Selected products removed");
-      }}>Remove selected</Button>
+      }}><Trash2 size={15} aria-hidden="true" />Remove selected</Button>
+      </div>}
     </div>
-    {!visible.length && <p className={panel}>No products match these filters.</p>}
+    {!visible.length && <p className={panel}>No wishlist products match your search or filters.</p>}
     <ul className="grid gap-3 md:grid-cols-2">{visible.map(row => <ItemCard row={row} key={row.productId} checkbox={
       <input type="checkbox" className="mt-2" aria-label={"Select " + (row.product?.name ?? "unavailable product")} checked={checked.includes(row.productId)}
         onChange={event => setChecked(previous => event.target.checked ? [...previous, row.productId] : previous.filter(id => id !== row.productId))} />

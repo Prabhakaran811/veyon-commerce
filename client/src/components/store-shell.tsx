@@ -3,7 +3,7 @@ import { CircuitBoard } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "@/features/auth/account-menu";
-import { CategoryNav } from "@/features/catalog/category-nav";
+import { CategoryNav, StoreNavLink } from "@/features/catalog/category-nav";
 import { HeaderProductSearch } from "@/features/products/discovery";
 import { ShoppingProvider } from "@/features/shopping/provider";
 import { ShoppingHeader } from "@/features/shopping/views";
@@ -12,19 +12,13 @@ export function PageContainer({ children, className }: { children: ReactNode; cl
   return <div className={cn("mx-auto w-full max-w-7xl px-5 sm:px-8", className)}>{children}</div>;
 }
 
-const storeLinks = [
-  { href: "/products", label: "All products" },
-  { href: "/categories", label: "Categories" },
-  { href: "/brands", label: "Shop by Brand" },
-];
-
 export function StoreNavigation() {
   return (
-    <nav aria-label="Storefront" className="border-t border-border">
-      <PageContainer className="flex flex-wrap items-center gap-x-7 gap-y-2 py-3 text-sm font-semibold">
-        {storeLinks.map(({ href, label }) => href === "/categories" ? <CategoryNav key={href} /> : (
-          <Link key={href} href={href} className="py-1 hover:text-primary">{label}</Link>
-        ))}
+    <nav aria-label="Storefront" className="border-t border-border/70 bg-muted/45">
+      <PageContainer className="relative flex flex-wrap items-center gap-1.5 px-3 py-1.5 sm:gap-2 sm:px-8">
+        <StoreNavLink section="products" />
+        <CategoryNav />
+        <StoreNavLink section="brands" />
       </PageContainer>
     </nav>
   );
@@ -32,18 +26,17 @@ export function StoreNavigation() {
 
 export function StoreHeader() {
   return (
-    <header className="border-b border-border bg-background">
-      <div className="bg-navy text-white">
-        <PageContainer className="py-2 text-xs font-medium tracking-wide">VEYON Automation &amp; IIoT</PageContainer>
-      </div>
-      <PageContainer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-        <Link href="/" className="flex items-center gap-3 font-bold tracking-tight">
-          <span className="rounded-md bg-primary p-2 text-primary-foreground"><CircuitBoard aria-hidden="true" size={22} /></span>
+    <header className="relative z-20 border-b border-border bg-background">
+      <PageContainer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-3 py-3 sm:px-8 lg:flex-nowrap lg:gap-x-8">
+        <Link href="/" className="flex shrink-0 items-center gap-2 text-sm font-bold tracking-tight sm:gap-3 sm:text-base">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground sm:size-10"><CircuitBoard aria-hidden="true" size={22} /></span>
           <span>VEYON Commerce</span>
         </Link>
         <HeaderProductSearch />
-        <ShoppingHeader />
-        <AccountMenu />
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          <ShoppingHeader />
+          <div className="border-l border-border pl-1.5 sm:pl-3"><AccountMenu /></div>
+        </div>
       </PageContainer>
       <StoreNavigation />
     </header>

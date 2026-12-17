@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowDownUp, ChevronDown, ClipboardList, Search, SlidersHorizontal, Truck } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ const listing = z.object({items:z.array(record),total:z.number(),page:z.number()
 type Order = z.output<typeof record>;
 const panel = "space-y-3 rounded-xl border border-border bg-background p-4 sm:p-6";
 const field = "rounded-md border border-border bg-background px-3 py-2 text-sm";
+const defaultFilters = {search:"",status:"",payment:"",fulfillment:"",from:"",to:"",sort:"newest"};
 const label = (v: string) => v.toLowerCase().replaceAll("_"," ").replace(/\b\w/g, char => char.toUpperCase());
 const date = (v: string) => new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(v));
 const text = (v: unknown) => typeof v === "string" ? v : "";
@@ -51,10 +53,46 @@ function status(row: Order) {
     {[row.status,row.paymentStatus,row.fulfillment].map((value,index) => <span key={index} className="rounded bg-muted px-2 py-1">{label(value)}</span>)}
   </p>;
 }
+function OrderCard({row,admin,shipments}:{row:Order;admin:boolean;shipments:boolean}) {
+  const href=(admin?"/admin/orders/":"/account/orders/")+row.number;
+  const shipment=[row.shipment?.number,row.shipment?.carrier,row.shipment?.tracking,row.shipment?.consignment,row.shipment?.expected].filter(Boolean);
+  return <article className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+    <header className="flex flex-wrap items-start justify-between gap-2 border-b border-border bg-muted/45 px-4 py-3">
+      <div>
+        <h2 className="font-bold"><Link href={href} className="hover:text-primary hover:underline">{row.number}</Link></h2>
+        <p className="text-xs text-muted-foreground">{date(row.placedAt)}{row.customerName && " · "+row.customerName}</p>
+      </div>
+      <div className="sm:text-right"><p className="text-xs text-muted-foreground">Order total</p><p className="font-bold tabular-nums">{rupees(row.payable)}</p></div>
+    </header>
+    <div className="space-y-3 p-4">
+      <dl className="flex flex-wrap gap-2 text-xs">
+        <div className="flex items-center gap-1.5 rounded-md bg-muted px-2 py-1"><dt className="text-muted-foreground">Order</dt><dd className="font-semibold">{label(row.status)}</dd></div>
+        <div className="flex items-center gap-1.5 rounded-md bg-muted px-2 py-1"><dt className="text-muted-foreground">Payment</dt><dd className="font-semibold">{label(row.paymentStatus)}</dd></div>
+        <div className={"flex items-center gap-1.5 rounded-md px-2 py-1 "+(row.fulfillment==="DELIVERED"?"bg-accent text-accent-foreground":"bg-muted")}><dt className="sr-only">Fulfillment</dt><Truck size={14} aria-hidden="true" /><dd className="font-semibold">{label(row.fulfillment)}</dd></div>
+      </dl>
+      {shipments&&shipment.length>0&&<p className="break-words text-sm">{shipment.join(" · ")}</p>}
+      <ul className="grid gap-2 @min-[40rem]:grid-cols-2">
+        {row.items.slice(0,4).map(item => <li key={item.id} className="flex min-w-0 items-center gap-2.5 text-sm">
+          <ProductImage className="relative size-11 shrink-0 border border-border bg-white [&>img]:absolute [&>img]:inset-0" url={item.snapshot.images[0]?.url} />
+          <span className="min-w-0 break-words">{item.snapshot.name} <span className="whitespace-nowrap text-muted-foreground">× {item.quantity}</span></span>
+        </li>)}
+      </ul>
+      {row.items.length>4&&<p className="text-xs text-muted-foreground">+{row.items.length-4} more product lines</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        <p className="text-xs text-muted-foreground">{label(row.purchaseType)} · {row.paymentMethod==="COD"?"Cash on delivery":label(row.paymentMethod)}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="secondary"><Link href={href}>View details</Link></Button>
+          {!admin&&<Button asChild size="sm"><Link href={href+"/track"}><Truck size={16} aria-hidden="true" />Track order</Link></Button>}
+        </div>
+      </div>
+    </div>
+  </article>;
+}
 export function OrdersList({ owner, admin = false, shipments = false }: {owner:string;admin?:boolean;shipments?:boolean}) {
   const session = useSession();
   const [page,setPage] = useState(1);
-  const [filters,setFilters] = useState({search:"",status:"",payment:"",fulfillment:"",from:"",to:"",sort:"newest"});
+  const [filters,setFilters] = useState(defaultFilters);
+  const [search,setSearch] = useState("");
   const path = admin ? "/admin/orders" : "/orders";
   const query = useQuery({ queryKey:["orders",owner,path,page,filters,shipments],enabled:session.data?.id === owner,gcTime:0,retry:false,
     queryFn: async ({signal}) => {
@@ -64,12 +102,31 @@ export function OrdersList({ owner, admin = false, shipments = false }: {owner:s
       return (await orderRequest(() => getApiData(path+"?"+params,listing,signal,{"X-VEYON-Account":owner}))).data;
     } });
   const change = (key:keyof typeof filters,value:string) => {setPage(1);setFilters({...filters,[key]:value});};
-  if (session.isPending || (query.isPending && session.data?.id === owner)) return <p className={panel} role="status">Loading orders…</p>;
+  const activeFilters = [filters.status,filters.payment,filters.fulfillment,filters.from,filters.to].filter(Boolean).length;
+  const hasChanges = Boolean(activeFilters || filters.search || search || filters.sort !== defaultFilters.sort);
+  const reset = () => {setFilters(defaultFilters);setSearch("");setPage(1);};
+  if (session.isPending) return <p className={panel} role="status">Loading orders…</p>;
   if (session.data?.id !== owner) return <p role="alert">Sign in to view orders.</p>;
-  if (query.isError) return <p className={panel} role="alert">{query.error.message} <Button onClick={() => void query.refetch()}>Retry</Button></p>;
-  return <section className="space-y-4">
-    <div className={panel+" flex flex-wrap items-end gap-3"}>
-      <label className="grid gap-1 text-sm">Search<input className={field} value={filters.search} onChange={e=>change("search",e.target.value)} placeholder={shipments?"Shipment or tracking number":admin?"Order number or customer":"Order number"}/></label>
+  return <section className="@container space-y-3">
+    <div className="space-y-2 rounded-xl border border-border bg-background p-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <form role="search" aria-label="Search orders" className="flex min-w-0 flex-1 basis-64 items-center gap-2 rounded-lg border border-border bg-muted/40 p-1 pl-2.5 focus-within:border-primary/60" onSubmit={event=>{
+          event.preventDefault();change("search",search.trim());
+        }}>
+          <Search size={17} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          <input type="search" aria-label="Order search" maxLength={100} className="min-h-9 min-w-0 flex-1 rounded bg-transparent px-1 text-sm focus-visible:outline-2 focus-visible:outline-ring" value={search} onChange={e=>{setSearch(e.target.value);if(!e.target.value)change("search","");}} placeholder={shipments?"Shipment or tracking number":admin?"Order number or customer":"Search by order number"}/>
+          <Button size="sm" type="submit" className="shrink-0">Search</Button>
+        </form>
+        <label className="flex items-center gap-1.5 text-sm font-medium"><ArrowDownUp size={16} aria-hidden="true" />Sort
+          <select className={field} value={filters.sort} onChange={e=>change("sort",e.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option></select>
+        </label>
+      </div>
+      <details className="group rounded-lg bg-muted/45">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <SlidersHorizontal size={16} aria-hidden="true" />Filters{activeFilters>0&&` (${activeFilters})`}
+          <ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="grid gap-2.5 border-t border-border p-3 @min-[30rem]:grid-cols-2 @min-[50rem]:grid-cols-4">
       <label className="grid gap-1 text-sm">Order status<select className={field} value={filters.status} onChange={e=>change("status",e.target.value)}>
         <option value="">All</option>{["PENDING_PAYMENT","PLACED","CONFIRMED","PROCESSING","COMPLETED","CANCELLED","REJECTED","EXPIRED"].map(v=><option key={v} value={v}>{label(v)}</option>)}</select></label>
       <label className="grid gap-1 text-sm">Payment status<select className={field} value={filters.payment} onChange={e=>change("payment",e.target.value)}>
@@ -78,26 +135,20 @@ export function OrdersList({ owner, admin = false, shipments = false }: {owner:s
         <option value="">All</option>{["ALLOCATED","PACKING","PACKED","SHIPPED","OUT_FOR_DELIVERY","DELIVERED","DELIVERY_FAILED","RETURN_TO_ORIGIN","RETURNED"].map(v=><option key={v} value={v}>{label(v)}</option>)}</select></label>}
       <label className="grid gap-1 text-sm">From<input type="date" className={field} value={filters.from} onChange={e=>change("from",e.target.value)}/></label>
       <label className="grid gap-1 text-sm">To<input type="date" className={field} value={filters.to} onChange={e=>change("to",e.target.value)}/></label>
-      <label className="grid gap-1 text-sm">Sort<select className={field} value={filters.sort} onChange={e=>change("sort",e.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option></select></label>
+        </div>
+      </details>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm">
+        <p role="status" className="font-semibold">{query.isFetching?"Loading orders…":query.data?`${query.data.total} ${query.data.total===1?"order":"orders"}`:""}</p>
+        {hasChanges&&<button type="button" className="rounded px-2 py-1 text-xs font-semibold text-primary hover:underline" onClick={reset}>Clear search and filters</button>}
+      </div>
     </div>
     {admin&&<div className="flex gap-4 text-sm text-primary">{["csv","xlsx"].map(format=><a key={format} href={assetUrl("/admin/orders/export?"+new URLSearchParams({
       ...Object.fromEntries(Object.entries(filters).filter(([,value])=>value)),...(shipments?{shipments:"1"}:{}),format,
     }))}>Export {format.toUpperCase()}</a>)}</div>}
-    {!query.data?.items.length && <p className={panel}>No orders match these filters.</p>}
-    {query.data?.items.map(row => <article className={panel} key={row.number}>
-      <div className="flex flex-wrap justify-between gap-2">
-        <div><h2 className="font-bold">{row.number}</h2><p className="text-sm">{date(row.placedAt)} {row.customerName && " · "+row.customerName}</p></div>
-        <strong>{rupees(row.payable)}</strong>
-      </div>
-      {status(row)}
-      {shipments&&row.shipment&&<p className="text-sm">{[row.shipment.number,row.shipment.carrier,row.shipment.tracking,row.shipment.consignment,row.shipment.expected].filter(Boolean).join(" · ")}</p>}
-      <div className="flex flex-wrap gap-2">{row.items.slice(0,4).map(item => <div key={item.id} className="flex items-center gap-2 text-sm">
-        <ProductImage className="size-10" url={item.snapshot.images[0]?.url} /><span>{item.snapshot.name} × {item.quantity}</span></div>)}</div>
-      <p className="text-sm text-muted-foreground">{label(row.purchaseType)} · {label(row.paymentMethod)}</p>
-      <Button asChild size="sm" variant="secondary"><Link href={(admin?"/admin/orders/":"/account/orders/")+row.number}>View details</Link></Button>
-      {!admin&&<Button asChild size="sm" variant="ghost"><Link href={"/account/orders/"+row.number+"/track"}>Track order</Link></Button>}
-    </article>)}
-    {query.data && <div className="flex items-center gap-3 text-sm"><Button size="sm" variant="secondary" disabled={page===1} onClick={()=>setPage(page-1)}>Previous</Button>
+    {query.isError && <div className={panel} role="alert"><p>{query.error.message}</p><Button onClick={() => void query.refetch()}>Retry</Button></div>}
+    {query.data?.items.length===0 && <div className={panel}><p className="flex items-center gap-2"><ClipboardList size={18} aria-hidden="true" />No orders match your search or filters.</p></div>}
+    {query.data?.items.map(row => <OrderCard key={row.number} row={row} admin={admin} shipments={shipments} />)}
+    {query.data && (page>1 || query.data.total>query.data.limit) && <div className="flex items-center gap-3 text-sm"><Button size="sm" variant="secondary" disabled={page===1} onClick={()=>setPage(page-1)}>Previous</Button>
       Page {page} <Button size="sm" variant="secondary" disabled={page*query.data.limit>=query.data.total} onClick={()=>setPage(page+1)}>Next</Button></div>}
   </section>;
 }
