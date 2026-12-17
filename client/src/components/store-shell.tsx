@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircuitBoard } from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "@/features/auth/account-menu";
@@ -29,7 +29,10 @@ export function StoreHeader() {
     <header className="relative z-20 border-b border-border bg-background">
       <PageContainer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-3 py-3 sm:px-8 lg:flex-nowrap lg:gap-x-8">
         <Link href="/" className="flex shrink-0 items-center gap-2 text-sm font-bold tracking-tight sm:gap-3 sm:text-base">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground sm:size-10"><CircuitBoard aria-hidden="true" size={22} /></span>
+          <span className="relative size-9 shrink-0 overflow-hidden sm:size-10">
+            <Image src="/veyon-logo.png" alt="" width={580} height={430} unoptimized
+              className="absolute top-1/2 left-1/2 h-auto w-[5rem] max-w-none -translate-x-1/2 -translate-y-1/2 sm:w-[5.625rem]" />
+          </span>
           <span>VEYON Commerce</span>
         </Link>
         <HeaderProductSearch />
